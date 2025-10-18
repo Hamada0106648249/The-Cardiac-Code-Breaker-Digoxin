@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Cardiac Code Breaker — Digoxin (By Dr. Ahmed Sayed)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{font-family:'Poppins',ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    .card{border-radius:16px;box-shadow:0 8px 22px rgba(2,6,23,.08)}
+    .badge{border-radius:999px;padding:.25rem .6rem;font-weight:700}
+    .muted{color:#64748b}.ok{color:#059669}.warn{color:#d97706}.danger{color:#dc2626}
+    .drag{cursor:grab}
+    .dropzone{min-height:64px}
+    .pulse{animation:pulse 1.4s infinite}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+    canvas{image-rendering:crisp-edges}
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <!-- HEADER -->
+  <header class="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">The Cardiac Code Breaker</h1>
+        <p class="text-slate-500 text-sm">By Dr. Ahmed Sayed • Decode mechanism, dose safely, and triage toxicity</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="badge bg-emerald-100 text-emerald-800" id="score">Score: 0</span>
+        <span class="badge bg-sky-100 text-sky-800" id="stage">Stage 1/3</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- INTRO -->
+    <section id="intro" class="card bg-white p-6">
+      <h2 class="text-xl font-bold text-slate-800 mb-2">Welcome, Code Breaker</h2>
+      <p class="text-slate-700">Your mission is to keep cardiac patients safe while using <strong>digoxin</strong>. Crack three codes: (1) the <em>mechanism</em> at the ion level, (2) the <em>dose/level</em> code for a 5‑day simulation, and (3) the <em>toxicity triage</em> match. Earn points for accuracy and speed.</p>
+      <ul class="list-disc pl-6 text-slate-600 mt-2">
+        <li>Typical safe serum digoxin: <strong>≈0.5–2.0 ng/mL</strong>.</li>
+        <li>Hypo‑K⁺/Mg²⁺ and hyper‑Ca²⁺ raise toxicity risk.</li>
+        <li>Life‑threatening toxicity → consider <strong>digoxin‑immune Fab</strong>.</li>
+      </ul>
+      <div class="mt-4 flex items-end gap-3">
+        <label class="text-sm text-slate-600">Difficulty
+          <select id="difficulty" class="ml-2 border rounded px-3 py-2 text-sm">
+            <option value="easy" selected>Easy</option>
+            <option value="std">Standard</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <button id="btnStart" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-lg">Start</button>
+      </div>
+    </section>
+
+    <!-- STAGE 1: MECHANISM PUZZLE -->
+    <section id="s1" class="card bg-white p-6 hidden">
+      <h3 class="text-lg font-bold text-slate-800">Stage 1 — Enzyme Lockdown (Mechanism)</h3>
+      <p class="text-slate-600 text-sm mb-3">Toggle transporters to reproduce the digoxin effect: <strong>inhibit Na⁺/K⁺‑ATPase</strong> → ↑ intracellular Na⁺ → ↓ NCX export → ↑ intracellular Ca²⁺ → ↑ contractility (positive inotropy).</p>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+          <div class="bg-slate-100 rounded p-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold">Na⁺/K⁺‑ATPase</span>
+              <button id="btnPump" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded">Inhibit</button>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Primary digoxin target.</p>
+          </div>
+          <div class="bg-slate-100 rounded p-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold">Na⁺/Ca²⁺ Exchanger (NCX)</span>
+              <button id="btnNCX" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1 rounded">Normal</button>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">NCX exports Ca²⁺; high Na⁺ slows it.</p>
+          </div>
+          <div class="bg-slate-100 rounded p-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold">SR Ca²⁺ Reuptake</span>
+              <button id="btnSR" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1 rounded">Normal</button>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Higher cytosolic Ca²⁺ increases SR load.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-white border rounded p-3"><div class="text-xs text-slate-500">Na⁺ (i)</div><div id="na" class="text-xl font-bold">1.0</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-xs text-slate-500">Ca²⁺ (i)</div><div id="ca" class="text-xl font-bold">1.0</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-xs text-slate-500">Contractility</div><div id="ino" class="text-xl font-bold">1.0×</div></div>
+          </div>
+          <button id="btnSubmitS1" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded">Submit Mechanism</button>
+          <div id="s1Msg" class="text-sm"></div>
+        </div>
+        <div>
+          <canvas id="ecg1" width="520" height="200" class="bg-slate-100 rounded"></canvas>
+          <p class="text-xs text-slate-500 mt-2">ECG sketch: sinus rate slows slightly as inotropy rises (didactic visual).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2: DOSE / LEVEL SIM -->
+    <section id="s2" class="card bg-white p-6 hidden">
+      <h3 class="text-lg font-bold text-slate-800">Stage 2 — Dose Code (5‑Day Simulation)</h3>
+      <p class="text-slate-600 text-sm mb-3">Choose a daily dose and manage electrolytes. Order one level per day. Keep the patient <strong>safe (0.5–2.0 ng/mL)</strong>. Fab is enabled only for life‑threatening toxicity.</p>
+      <div class="grid md:grid-cols-3 gap-4 items-start">
+        <div class="md:col-span-2 space-y-3">
+          <div class="flex flex-wrap gap-2 items-center">
+            <label class="inline-flex items-center gap-2 bg-slate-100 px-3 py-2 rounded">Dose
+              <select id="dose" class="bg-white border rounded px-2 py-1 text-sm">
+                <option value="0">Hold</option>
+                <option value="0.125">0.125 mg</option>
+                <option value="0.25" selected>0.25 mg</option>
+              </select>
+            </label>
+            <button id="btnElect" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded">Correct K⁺/Mg²⁺</button>
+            <button id="btnOrder" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded">Order level</button>
+            <button id="btnFab" class="bg-rose-200 text-rose-700 px-3 py-2 rounded cursor-not-allowed" disabled>Give Fab</button>
+          </div>
+          <div class="grid grid-cols-4 gap-3 text-sm">
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Day</div><div id="day" class="text-xl font-bold">1/5</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Level</div><div id="lvl" class="text-xl font-bold">0.9 ng/mL</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">K⁺ / Mg²⁺ / Ca²⁺</div><div id="ely" class="text-xl font-bold">3.8 / 1.8 / 9.6</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Status</div><div id="stat" class="text-xl font-bold ok">Safe</div></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnPrev" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded">Prev</button>
+            <button id="btnNext" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded">Advance Day</button>
+          </div>
+        </div>
+        <div>
+          <canvas id="ecg2" width="360" height="220" class="bg-slate-100 rounded"></canvas>
+          <p class="text-xs text-slate-500 mt-2">ECG changes and risk badge update with levels and electrolytes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: TOXICITY TRIAGE (DRAG & DROP) -->
+    <section id="s3" class="card bg-white p-6 hidden">
+      <h3 class="text-lg font-bold text-slate-800">Stage 3 — Toxicity Triage</h3>
+      <p class="text-slate-600 text-sm mb-3">Drag each symptom to the correct system.</p>
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="bg-white border rounded p-3 dropzone" data-zone="GI"><div class="font-semibold mb-2">Gastrointestinal</div></div>
+        <div class="bg-white border rounded p-3 dropzone" data-zone="CNS"><div class="font-semibold mb-2">Central Nervous System</div></div>
+        <div class="bg-white border rounded p-3 dropzone" data-zone="CV"><div class="font-semibold mb-2">Cardiovascular</div></div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2" id="pool"></div>
+      <div class="mt-3"><button id="btnCheck" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded">Check Answers</button></div>
+      <div id="s3Msg" class="text-sm mt-2"></div>
+    </section>
+
+    <!-- WIN MODAL -->
+    <div id="win" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl p-8 text-center max-w-md w-full transform transition-all scale-95 opacity-0">
+        <div class="text-7xl mb-4">🏆</div>
+        <h2 class="text-3xl font-bold text-slate-800 mb-2">Code Broken!</h2>
+        <p id="winMsg" class="text-slate-600 mb-6 text-lg"></p>
+        <button class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-lg" onclick="location.reload()">Play Again</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  // ---------- helpers
+  const $ = (s, r=document)=> r.querySelector(s); const $$=(s,r=document)=> Array.from(r.querySelectorAll(s));
+  const clamp=(v,min,max)=> Math.max(min,Math.min(max,v));
+  function drawECG(canvas, rate=70, noise=0){
+    const ctx=canvas.getContext('2d'); const w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#e2e8f0'; for(let x=0;x<w;x+=20){ctx.fillRect(x,0,1,h)} for(let y=0;y<h;y+=20){ctx.fillRect(0,y,w,1)}
+    ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=2; ctx.beginPath();
+    const bpm=clamp(rate,30,160); const cycle=w/(bpm/60*5); let y0=h*0.6;
+    for(let x=0;x<w;x++){
+      const t=(x%cycle)/cycle; let y=y0;
+      if(t<0.05) y=y0-30; else if(t<0.08) y=y0+22; else if(t<0.12) y=y0-40; else if(t<0.20) y=y0+8; // stylized P-QRS-T
+      y += (Math.random()-0.5)*noise; if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+
+  // ---------- global score / stage
+  let score=0; function setScore(v){ score=Math.max(0,Math.round(v)); $('#score').textContent='Score: '+score }
+  let stage=1; function setStage(v){ stage=v; $('#stage').textContent=`Stage ${stage}/3` }
+
+  // ---------- Stage 1 state
+  let pumpInhib=false, ncxSlow=false, srBoost=false; let Na_i=1.0, Ca_i=1.0, ino=1.0;
+  function recalcS1(){ Na_i = 1 + (pumpInhib?0.6:0); ncxSlow = pumpInhib; Ca_i = 1 + (ncxSlow?0.5:0) + (srBoost?0.1:0); ino = 1 + (Ca_i-1)*0.8; $('#na').textContent=Na_i.toFixed(1); $('#ca').textContent=Ca_i.toFixed(1); $('#ino').textContent=ino.toFixed(1)+'×'; drawECG($('#ecg1'), 70 - (ino-1)*8, 1); }
+
+  // ---------- Stage 2 model
+  const DAYS=5; let day=1; let level=0.9; let k=3.8, mg=1.8, ca=9.6; let dose=0.25; let sampled=false; let amio=false, loop=true;
+  function baseDoseToConc(d){ if(d<=0) return 0; if(d<=0.125) return 0.25; if(d<=0.25) return 0.50; return 0.80 }
+  function classify(c){ if(c<0.5) return {lab:'Sub-therapeutic', cls:'muted'}; if(c<=2.0) return {lab:'Safe', cls:'ok'}; if(c<=3.0) return {lab:'Borderline', cls:'warn'}; if(c<=4.0) return {lab:'Toxic', cls:'danger'}; return {lab:'Highly toxic — Fab indicated', cls:'danger'} }
+  function computeStatus(){ const cls=classify(level); const s=$('#stat'); s.textContent=cls.lab; s.className='text-xl font-bold '+cls.cls; $('#lvl').textContent=level.toFixed(1)+' ng/mL'; $('#ely').textContent=`${k.toFixed(1)} / ${mg.toFixed(1)} / ${ca.toFixed(1)}`; $('#day').textContent=`${day}/${DAYS}`; const fab=(cls.lab.includes('Highly')); const btn=$('#btnFab'); if(fab){ btn.disabled=false; btn.className='bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded'; } else { btn.disabled=true; btn.className='bg-rose-200 text-rose-700 px-3 py-2 rounded cursor-not-allowed'; } drawECG($('#ecg2'), clamp(78 - (level-1)*12, 40, 120), cls.lab.includes('Toxic')?2:0.8); }
+  function advanceDay(){ const elim = amio?0.25:0.35; level = +(level*(1-elim) + baseDoseToConc(dose)).toFixed(2); if(loop && Math.random()<0.4){ k=+(k-0.2).toFixed(1); mg=+(mg-0.1).toFixed(1) } if(Math.random()<0.12){ ca=+(ca+0.2).toFixed(1) } k=clamp(k,2.6,5.8); mg=clamp(mg,1.1,2.5); ca=clamp(ca,8.2,11.8); sampled=false; if(day<DAYS){ day++; } computeStatus(); }
+
+  // ---------- Stage 3 data
+  const items=[
+    {txt:'Nausea / vomiting', zone:'GI'},
+    {txt:'Abdominal pain / diarrhea', zone:'GI'},
+    {txt:'Yellow‑green vision halos', zone:'CNS'},
+    {txt:'Confusion / drowsiness', zone:'CNS'},
+    {txt:'Ventricular tachycardia', zone:'CV'},
+    {txt:'Atrial fibrillation / flutter changes', zone:'CV'}
+  ];
+
+  // ---------- bindings
+  function start(){ $('#intro').classList.add('hidden'); $('#s1').classList.remove('hidden'); setScore(0); setStage(1); drawECG($('#ecg1')); recalcS1(); }
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    $('#btnStart').addEventListener('click', start);
+    // Stage 1 controls
+    $('#btnPump').addEventListener('click', ()=>{ pumpInhib=!pumpInhib; $('#btnPump').textContent=pumpInhib?'Inhibited':'Inhibit'; $('#btnPump').className=pumpInhib?'bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded':'bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded'; recalcS1(); });
+    $('#btnNCX').addEventListener('click', ()=>{ ncxSlow=!ncxSlow; $('#btnNCX').textContent=ncxSlow?'Slowed':'Normal'; recalcS1(); });
+    $('#btnSR').addEventListener('click', ()=>{ srBoost=!srBoost; $('#btnSR').textContent=srBoost?'Boosted':'Normal'; recalcS1(); });
+    $('#btnSubmitS1').addEventListener('click', ()=>{ const ok = pumpInhib && ncxSlow && ino>1.2; const msg=$('#s1Msg'); if(ok){ setScore(score+20); msg.innerHTML='<span class="ok font-semibold">✔ Mechanism decoded.</span>'; $('#s1').classList.add('hidden'); $('#s2').classList.remove('hidden'); computeStatus(); setStage(2); } else { msg.innerHTML='<span class="warn font-semibold">Not quite. Inhibit the pump so Na⁺ rises, slow NCX, raise Ca²⁺ and inotropy.</span>'; }});
+
+    // Stage 2 controls
+    $('#dose').addEventListener('change', e=>{ dose=+e.target.value; computeStatus(); });
+    $('#btnElect').addEventListener('click', ()=>{ k=Math.min(4.8, +(k+0.6).toFixed(1)); mg=Math.min(2.2, +(mg+0.3).toFixed(1)); computeStatus(); });
+    $('#btnOrder').addEventListener('click', ()=>{ if(!sampled){ level=+(level + baseDoseToConc(dose)*0.6).toFixed(2); sampled=true; } computeStatus(); });
+    $('#btnFab').addEventListener('click', ()=>{ const cls=classify(level); if(!/Highly/.test(cls.lab)) return; level=+(level*0.15).toFixed(2); setScore(score+10); computeStatus(); });
+    $('#btnPrev').addEventListener('click', ()=> alert('Time only moves forward in this simulation.'));
+    $('#btnNext').addEventListener('click', ()=>{ advanceDay(); if(day===DAYS){ // proceed
+        $('#s2').classList.add('hidden'); $('#s3').classList.remove('hidden'); setStage(3);
+        // build pool
+        const pool=$('#pool'); pool.innerHTML=''; items.forEach((it,i)=>{ const b=document.createElement('div'); b.textContent=it.txt; b.className='drag bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded'; b.draggable=true; b.id='it'+i; b.dataset.zone=it.zone; b.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', b.id) }); pool.appendChild(b); });
+        $$('.dropzone').forEach(z=>{ z.addEventListener('dragover', e=>e.preventDefault()); z.addEventListener('drop', e=>{ e.preventDefault(); const id=e.dataTransfer.getData('text/plain'); const el=document.getElementById(id); z.appendChild(el); }); });
+      }});
+
+    // Stage 3 check
+    $('#btnCheck').addEventListener('click', ()=>{ let right=0, total=items.length; $$('.dropzone').forEach(z=>{ $$('#'+z.getAttribute('id')+' .drag', z).forEach(()=>{}); }); items.forEach(it=>{ const el=[...$$('.dropzone')].find(z=> z.contains(document.getElementById('it'+items.indexOf(it)))); if(el && el.dataset.zone===it.zone) right++; }); const pct=Math.round(100*right/total); setScore(score + Math.round(pct/10)); const msg=$('#s3Msg'); if(pct===100){ msg.innerHTML='<span class="ok font-semibold">Perfect triage!</span>'; } else { msg.innerHTML=`<span class="warn font-semibold">${right}/${total} correct. Drag again and retry.</span>`; }
+      if(pct>=80){ const modal=$('#win'); modal.classList.remove('hidden'); modal.classList.add('flex'); setTimeout(()=>{ modal.querySelector('div').classList.remove('scale-95','opacity-0'); },10); $('#winMsg').textContent=`Final score: ${score}. Excellent work, Code Breaker.`; }
+    });
+  });
+  </script>
+
+  <!-- Educational references (for learners):
+    • Digoxin therapeutic monitoring & toxicity (StatPearls): https://www.ncbi.nlm.nih.gov/books/NBK556025/
+    • Typical therapeutic range ≈0.5–2.0 ng/mL (Cleveland Clinic): https://my.clevelandclinic.org/health/treatments/24910-digoxin-levels
+    • DigiFab (digoxin immune Fab) label and indications (FDA): https://www.fda.gov/media/74693/download
+  -->
+</body>
+</html>
